@@ -5,7 +5,7 @@
 $env:LLM_PROVIDER = "gemini"
 $env:LLM_MODEL = "gemini-3.5-flash-lite"
 $env:LLM_REASONING_EFFORT = "low"
-$env:JUDGE_MODEL = "gemini-3.8-flash"
+$env:JUDGE_MODEL = "gemma-4-31b-it"
 $env:LLM_MIN_INTERVAL = "6"
 $env:HF_HUB_OFFLINE = "1"
 

@@ -41,6 +41,7 @@ def main():
     parser.add_argument("run", help="path to a saved run .json")
     parser.add_argument("--waits", default="30,60,120", help="seconds to wait between tries for one row")
     parser.add_argument("--stop-after", type=int, default=3, help="stop after this many rows in a row still fail")
+    parser.add_argument("--questions", default=None, help="question file the run used (default: the main dev/test file)")
     args = parser.parse_args()
     waits = [int(w) for w in args.waits.split(",") if w.strip()]
 
@@ -63,8 +64,8 @@ def main():
           f"(pipeline={record['pipeline']}, prompt={PROMPT_VERSION}, model={llm.model})")
     if not failed:
         return
-    questions = [json.loads(line) for line in Path(ge.DEFAULT_PATH).read_text(encoding="utf-8").splitlines()
-                 if line.strip()]
+    questions = [json.loads(line) for line in
+                 Path(args.questions or ge.DEFAULT_PATH).read_text(encoding="utf-8").splitlines() if line.strip()]
     by_id = {q["id"]: q for q in questions}
     retriever = build_pipeline(record["pipeline"], Embedder())
 

@@ -40,9 +40,20 @@ def pick_rows(rows, max_calls=0):
     return todo[:max_calls] if max_calls else todo
 
 
+def check_same_judge(record, judge_model):
+    """Refuse to mix two judge models in one run. Returns a message, or None when it is fine."""
+    earlier = record.get("judge_model")
+    has_verdicts = any(r.get("judge") and "error" not in r["judge"] for r in record["rows"])
+    if has_verdicts and earlier and earlier != judge_model:
+        return (f"This run was judged by {earlier}; judging the rest with {judge_model} would mix two judges. "
+                f"Set JUDGE_MODEL={earlier}, or start from the run made without a judge.")
+    return None
+
+
 def same_sources(hits, saved):
     """Do the re-retrieved hits match the (source_id, heading) list saved in the run?"""
-    now = [(h["metadata"]["source_id"], h["metadata"]["heading"]) for h in hits]
+    # run_generation saves each heading cut to 80 characters, so compare it cut the same way
+    now = [(h["metadata"]["source_id"], h["metadata"]["heading"][:80]) for h in hits]
     then = [(s["source_id"], s["heading"]) for s in saved]
     return now == then
 
@@ -55,8 +66,8 @@ def judge_with_retries(call, waits, wait_429=65, sleep=time.sleep):
     waits, seen_429 = list(waits), False
     while True:
         error = verdict.get("error", "")
-        if "judge unavailable" not in error:
-            return verdict
+        if "could not be reached" not in error:
+            return verdict   # a verdict, or an error that waiting cannot fix (for example a rejected request, HTTP 400)
         if "HTTP 429" in error:
             if seen_429:
                 return verdict
@@ -79,6 +90,7 @@ def main():
     parser.add_argument("--attempts", type=int, default=1, help="requests per judge call inside the model client "
                         "(1 = a failed call costs one request of the daily quota, not three)")
     parser.add_argument("--stop-after", type=int, default=2, help="stop after this many rows in a row still fail")
+    parser.add_argument("--questions", default=None, help="question file the run used (default: the main dev/test file)")
     args = parser.parse_args()
 
     os.environ["LLM_MIN_INTERVAL"] = str(args.interval)
@@ -89,27 +101,40 @@ def main():
     from src.rag.embed import Embedder
 
     record = json.loads(Path(args.run).read_text(encoding="utf-8"))
-    todo = pick_rows(record["rows"], args.max_calls)
-    waiting = sum(needs_judging(r) for r in record["rows"])
-    print(f"{len(todo)} answers to judge now ({waiting} still unjudged) in {Path(args.run).name}"
-          f" (pipeline={record['pipeline']})")
+    todo = pick_rows(record["rows"], 0)
+    print(f"{len(todo)} answers still need a verdict in {Path(args.run).name} (pipeline={record['pipeline']}); "
+          f"judging at most {args.max_calls or 'all'}")
     if not todo:
         return
-    judge, _ = ge.judge_client_from_env()
-    if judge is None:
-        raise SystemExit("No judge client: run . .\\scripts\\set_env.ps1 first.")
+    from src.eval.judge_client import build_judge
+    try:
+        judge = build_judge()
+    except Exception as exc:
+        raise SystemExit(f"Could not set up the judge: {exc}")
+    message = check_same_judge(record, judge.model)
+    if message:
+        raise SystemExit(message)
     retriever = build_pipeline(record["pipeline"], Embedder())
     waits = [60 * (i + 1) for i in range(args.retries)]
 
-    in_a_row = 0
+    in_a_row = calls = 0
     for n, row in enumerate(todo, start=1):
+        if args.max_calls and calls >= args.max_calls:
+            print(f"Reached --max-calls {args.max_calls}.")
+            break
         hits = retriever(row["question"], record["k"])
         if not same_sources(hits, row["retrieved"]):
             print(f"[{n}/{len(todo)}] {row['id']} -> sources differ from the saved run, skipped")
             continue
+        calls += 1
         answer = SimpleNamespace(text=row["answer"], retrieved=hits)
         verdict = judge_with_retries(lambda: ge.judge_answer(row["question"], answer, judge), waits)
         row["judge"] = verdict
+        if "rejected the request" in verdict.get("error", ""):
+            print(f"[{n}/{len(todo)}] {row['id']} -> {verdict['error']}")
+            print("Stopping: the provider refused the request itself (HTTP 400, 401, 403 or 404), so waiting cannot help. "
+                  "Check JUDGE_MODEL and the judge settings with: python -m src.eval.probe_judge")
+            break
         in_a_row = in_a_row + 1 if "error" in verdict else 0
         print(f"[{n}/{len(todo)}] {row['id']} -> {verdict.get('faithful', verdict.get('error'))}")
         if in_a_row >= args.stop_after:
@@ -117,8 +142,8 @@ def main():
             break
 
     ids = {r["id"] for r in record["rows"]}
-    questions = [json.loads(line) for line in Path(ge.DEFAULT_PATH).read_text(encoding="utf-8").splitlines()
-                 if line.strip()]
+    questions = [json.loads(line) for line in
+                 Path(args.questions or ge.DEFAULT_PATH).read_text(encoding="utf-8").splitlines() if line.strip()]
     questions = [q for q in questions if q["id"] in ids]
     record["summary"] = ge.summarise_generation(record["rows"], questions)
     record["judge_model"] = judge.model

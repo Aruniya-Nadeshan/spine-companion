@@ -1,4 +1,4 @@
-from src.eval.rejudge import judge_with_retries, needs_judging, pick_rows, same_sources
+from src.eval.rejudge import check_same_judge, judge_with_retries, needs_judging, pick_rows, same_sources
 
 
 def test_needs_judging_only_unjudged_or_failed_answers():
@@ -66,3 +66,27 @@ def test_other_errors_are_not_retried():
     bad, waits = {"error": "unparseable judge reply"}, []
     assert judge_with_retries(lambda: bad, [1, 2], sleep=waits.append) == bad
     assert waits == []
+
+
+def test_a_rejected_request_is_never_retried():
+    rejected = {"error": "judge unavailable: The provider rejected the request (HTTP 400)."}
+    waits = []
+    assert judge_with_retries(lambda: rejected, [60, 120], sleep=waits.append) == rejected
+    assert waits == []
+
+
+def test_same_sources_compares_headings_cut_to_80_characters_like_the_saved_run():
+    long_heading = "General information on idiopathic scoliosis > Etiology > " + "x" * 60
+    hits = [{"metadata": {"source_id": "a", "heading": long_heading}}]
+    saved = [{"source_id": "a", "heading": long_heading[:80]}]
+    assert len(long_heading) > 80 and same_sources(hits, saved)
+    assert not same_sources(hits, [{"source_id": "a", "heading": "something else"}])
+
+
+def test_two_judge_models_are_never_mixed_in_one_run():
+    judged = {"id": "q1", "response_type": "answer", "judge": {"faithful": "yes"}}
+    failed = {"id": "q2", "response_type": "answer", "judge": {"error": "judge unavailable"}}
+    assert "mix two judges" in check_same_judge({"judge_model": "a", "rows": [judged, failed]}, "b")
+    assert check_same_judge({"judge_model": "a", "rows": [judged, failed]}, "a") is None
+    assert check_same_judge({"judge_model": "a", "rows": [failed]}, "b") is None       # nothing judged yet
+    assert check_same_judge({"judge_model": None, "rows": [judged]}, "b") is None      # run made without a judge
