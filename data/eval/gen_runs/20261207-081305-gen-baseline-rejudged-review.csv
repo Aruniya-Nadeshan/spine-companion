@@ -1,0 +1,25 @@
+﻿id,question,answer,judge_faithful,judge_answers_question,unsupported_claims,my_faithful,my_answers_question,notes
+q001,What is scoliosis?,"Scoliosis is a sideways curve of the spine [2]. Children and teens with scoliosis have an abnormal S-shaped or C-shaped curve [2]. It is a general term that includes changes in the shape and position of the spine, chest, and trunk [1].",yes,yes,,,,
+q004,Are girls more likely to get scoliosis than boys?,"Yes, girls are more likely than boys to have idiopathic scoliosis, which is the most common type of scoliosis [1].",yes,yes,,,,
+q011,Did I do something wrong to cause my daughter's scoliosis?,"Please do not worry—you did not do anything wrong to cause your daughter's scoliosis. In most cases, the cause of scoliosis is unknown, which doctors call idiopathic [1][2]. Researchers think a combination of factors may lead to the disorder, including genes, hormones, and changes in cell structure [1]. For some children, other factors are involved, such as congenital factors in the womb, genetic diseases, spine injuries, neuromuscular diseases, or tumors [1].",yes,yes,,,,
+q012,Can a fall or an injury to the back cause scoliosis?,"Yes, for some children and teenagers, an injury to the spine—usually from trauma to the spine or back—can cause a curving spine [1]. However, in most cases, the exact cause of scoliosis is unknown (called idiopathic) [1][2].",yes,yes,,,,
+q014,What tests do doctors use to confirm scoliosis?,"Doctors use several steps and tests to diagnose scoliosis in children and teens:
+
+* **Medical and family history:** Doctors ask about health issues in the family that might cause a curved spine [1].
+* **Physical exam:** Doctors check posture, look for uneven shoulders or ribs, and use the Adam's forward bending test [1][2].
+* **Scoliometer:** This tool measures the angle of trunk rotation when a child bends forward [2].
+* **X-rays:** This is the most common test used to evaluate and measure the curve of the spine [1].",yes,yes,,,,
+q016,What is the point of treating scoliosis? What are doctors trying to achieve?,"The main goals of treating scoliosis in children and teens are to:
+
+* Stop or slow down the curve in the spine from getting worse [1][3].
+* Prevent, reduce, or treat spine pain [1][3].
+* Prevent or manage breathing problems [1][3].
+* Improve posture and appearance [1][3].
+* Improve quality of life and emotional well-being [1][3].
+* Avoid fusion surgery [4].
+
+Your care team will help determine the right goals for your specific situation.",yes,yes,,,,
+q017,What happens if the curve keeps getting worse while my child is still growing?,"If the curve keeps getting worse while your child is still growing, there is a greater risk of developing a more severe and complicated deformity [4]. To help manage this, doctors may recommend treatments like a brace if the curve is moderate and your child is still growing [1]. A brace is fitted to your child and is used to help slow or stop the curve from getting any worse [1].",yes,yes,,,,
+q018,What is spinal fusion?,Spinal fusion is a surgery that joins two or more vertebrae of the spine together to help straighten the curve [5]. A surgeon may use metal rods and screws to help keep the spine straight while it heals [5].,yes,yes,,,,
+q019,My child is still growing. Is there a surgery that can grow with her?,"Yes, if your child or teen is still growing, a surgeon may recommend the insertion of an expandable rod [1]. This rod is lengthened by the surgeon at scheduled times as your child grows [1]. Because all surgeries carry risks, you should talk to your surgeon about the risks and benefits of any procedure [1]. Be sure to discuss the best options for your child with her care team [1].",yes,yes,,,,
+q020,Which kinds of doctors look after children with scoliosis?,"Health care providers who may treat scoliosis in children and teens include orthopaedists, pediatricians, physical therapists, and primary care providers such as family physicians [1].",yes,yes,,,,
