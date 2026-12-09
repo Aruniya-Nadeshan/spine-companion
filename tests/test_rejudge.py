@@ -90,3 +90,20 @@ def test_two_judge_models_are_never_mixed_in_one_run():
     assert check_same_judge({"judge_model": "a", "rows": [judged, failed]}, "a") is None
     assert check_same_judge({"judge_model": "a", "rows": [failed]}, "b") is None       # nothing judged yet
     assert check_same_judge({"judge_model": None, "rows": [judged]}, "b") is None      # run made without a judge
+
+
+def test_an_unreadable_reply_is_asked_for_once_more_straight_away():
+    replies, waits = iter([{"error": "unparseable judge reply"}, {"faithful": "yes"}]), []
+    assert judge_with_retries(lambda: next(replies), [60], sleep=waits.append) == {"faithful": "yes"}
+    assert waits == []
+
+
+def test_a_second_unreadable_reply_is_returned_not_retried_forever():
+    calls = []
+
+    def call():
+        calls.append(1)
+        return {"error": "unparseable judge reply"}
+
+    assert judge_with_retries(call, [60], sleep=lambda s: None)["error"] == "unparseable judge reply"
+    assert len(calls) == 2

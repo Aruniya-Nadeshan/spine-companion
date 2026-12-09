@@ -9,13 +9,15 @@ $env:JUDGE_MODEL = "gemma-4-31b-it"
 $env:LLM_MIN_INTERVAL = "6"
 $env:HF_HUB_OFFLINE = "1"
 
-if (-not $env:GEMINI_API_KEY) {
-    $secure = Read-Host "Gemini key" -AsSecureString
+# A real key is about 40 to 55 characters. A shorter one is a failed paste, so ask again.
+if ("$env:GEMINI_API_KEY".Length -lt 30) {
+    $secure = Read-Host "Gemini key (paste it, then press Enter)" -AsSecureString
     $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $secure).Password
 }
 
-if ($env:GEMINI_API_KEY.Length -eq 0) {
-    Write-Host "Key is empty, nothing stored. Run this script again." -ForegroundColor Red
+$length = "$env:GEMINI_API_KEY".Length
+if ($length -lt 30) {
+    Write-Host "Key length is $length, too short: the paste failed. Run this script again (try right-click to paste)." -ForegroundColor Red
 } else {
-    Write-Host "Ready: provider=$env:LLM_PROVIDER model=$env:LLM_MODEL judge=$env:JUDGE_MODEL key length=$($env:GEMINI_API_KEY.Length)"
+    Write-Host "Ready: provider=$env:LLM_PROVIDER model=$env:LLM_MODEL judge=$env:JUDGE_MODEL key length=$length"
 }

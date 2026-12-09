@@ -58,16 +58,21 @@ def same_sources(hits, saved):
     return now == then
 
 
-def judge_with_retries(call, waits, wait_429=65, sleep=time.sleep):
-    """Call the judge. A 503 (server overloaded) is retried after each wait in waits.
-    A 429 (limit reached) is retried once after wait_429 seconds, in case it was the per-minute
-    limit; a second 429 in a row means the daily quota is gone, so it gives up at once."""
+def judge_with_retries(call, waits, wait_429=65, sleep=time.sleep, retry_unparseable=1):
+    """Call the judge. A reply that could not be read is asked for once more straight away (the model is not
+    deterministic). A 503 (server overloaded) is retried after each wait in waits. A 429 (limit reached) is retried
+    once after wait_429 seconds, in case it was the per-minute limit; a second 429 in a row means the daily quota is
+    gone, so it gives up at once. Any other error (for example a rejected request, HTTP 400) is returned as it is."""
     verdict = call()
     waits, seen_429 = list(waits), False
     while True:
         error = verdict.get("error", "")
+        if "unparseable" in error and retry_unparseable > 0:
+            retry_unparseable -= 1
+            verdict = call()
+            continue
         if "could not be reached" not in error:
-            return verdict   # a verdict, or an error that waiting cannot fix (for example a rejected request, HTTP 400)
+            return verdict
         if "HTTP 429" in error:
             if seen_429:
                 return verdict
