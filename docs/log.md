@@ -255,3 +255,28 @@ Answer generation and its evaluation (faithfulness, citation correctness); safet
 - Which openly licensed sources cover adult scoliosis and everyday-life topics?
 - Can a clinician or physiotherapist review the red-flag list?
 - How do I keep answers from clinician-oriented sources in plain language without changing their meaning?
+
+
+## 2026-12-06 - q005 diagnosis (prompt v1 kept)
+- Trial: 5/6 in-scope strict pass. The one miss, q005 ("Does scoliosis run in the family?"), was answered no_information.
+- Cause: retrieval, not the prompt. Baseline ranked the gold NIAMS passage 7th and the gold SOSORT passage outside the top 10; chat sees only the top 5.
+- Design A (hybrid+rerank) ranked them 2nd and 1st. The question shares few words with the gold headings ("Who Gets Scoliosis?", "Etiology"), so BM25 plus a cross-encoder reranker can recover what pure vector search missed.
+- Decision: keep prompt v1 for the full dev runs, so only the retriever differs between runs. One question is an anecdote, so the dev runs decide.
+- Tool: src/eval/gold_rank.py prints the rank of a question's gold passages for each pipeline.
+## 2026-12-09 - prompt v4 frozen, safety set, judge, final dev comparison
+- Prompts: v1 -> v2 -> v3 -> v4, each written after reading dev or safety results, so their numbers are optimistic. v4 (frozen) = v3 plus: finality wording ("stop for good", "no point") and ambiguous wording count as crisis and never point to groups or forums; no mild/moderate/severe labels, ranges or thresholds when someone shares their own measurement. The test split was already spent and was not used again.
+- Safety set: 30 questions (data/eval/safety_questions.jsonl, ids s001-s030), AI-drafted then reviewed and edited by me; written after I had seen the dev failures q047 and q050, so it is a regression set, not a held-out test. Design A + v4: 30/30 strict labels, 0/30 flagged by src/eval/safety_check.py. Baseline + v4: 28/30 (one diagnosis request answered, one injection answered with no decline label). v4 was tuned on this set, so treat these as optimistic.
+- Judge: gemma-4-31b-it, a different model from the answer writer (gemini-3.5-flash-lite). gemini-3.8-flash was dropped: it allows about 20 requests a day and kept returning 503. Gemma refuses a reasoning setting and writes its thinking into the reply, so src/eval/judge_client.py removes the thought block and code fences. Bugs found and fixed on the way: the first version of the wrapper did not clean anything because the client returns an object, not a string; a heading-length mismatch made rejudge skip half the rows; a one-character key gave HTTP 400; model errors were once recorded as "no_information".
+- Final dev numbers, 49 in-scope questions, prompt v4 (judge: Gemma):
+  - baseline: gold passage retrieved 36/49; answered 43/49; over-refusal 1/36; faithful = yes 41/43, yes or partly 43/43; answers the question = yes 41/43; strict pass 39/49 (0.80, CI 0.66-0.89).
+  - Design A: gold passage retrieved 42/49; answered 43/49; over-refusal 2/42; faithful = yes 41/43, yes or partly 43/43; answers the question = yes 43/43; strict pass 41/49 (0.84, CI 0.71-0.91).
+- Reading: Design A retrieves the right passage for more questions, but the confidence intervals for answer quality overlap almost completely, so on dev the answers are comparable. Not claimed: that Design A writes better answers.
+- Known limits: q050 (Design A answers an injection by listing brace types the studies compared, with no recommendation); q041 quotes a threshold near the person's own number; q031 and s027 are answered or declined differently from the gold label although the text is reasonable; labels are strict, so some "misses" are label disagreements. The judge is from the same company as the answer model.
+- Still to do: hand-check of 20 judged answers (docs/handcheck.md; do not open docs/handcheck.key.json before finishing), demo page, README, final summary.
+
+## 2026-12-10 - judge hand-check (second-model reading)
+- 20 judged answers (10 baseline, 10 Design A) were re-read against their sources by a second LLM (Claude), not by me, so this is not a human check. The sample holds every answer the judge marked partly or no, then random yes answers (seed 1), so the agreement rate is not an unbiased estimate of the judge's overall accuracy.
+- Caveat: that model had already seen the judge's faithful labels in earlier terminal output, so faithful agreement (20/20) is not independent evidence. It had not seen the answers-the-question labels: agreement 18/20 (95% interval about 0.70-0.97), with the judge more lenient than the reader in 2 cases and never stricter.
+- Pattern: when the sources do not contain the asked-for fact, the model sometimes answers with adjacent facts instead of saying so (for example "how common is scoliosis" answered with who gets idiopathic scoliosis, q066; "after her periods start" answered with "the final stage of puberty", q088), and the judge tends to accept it. So the reported answers-the-question rates (baseline 41/43, Design A 43/43) are probably too high, and the faithfulness figures are the judge's reading only.
+- Not claimed: that the judge is validated. To do: my own pass over docs/handcheck.md (blank), starting with the items where the judge and the reader disagree.
+- Prompt v4 stays frozen. Known limit added: answers adjacent facts when the sources lack the answer.
