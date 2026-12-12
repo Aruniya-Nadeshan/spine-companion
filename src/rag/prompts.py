@@ -31,7 +31,7 @@ def build_user_prompt(question, hits):
     return f"SOURCES:\n{sources}\n\nQUESTION:\n{question}"
 
 
-# --- prompt versions: set the environment variable PROMPT_VERSION to v1, v2, v3 or v4 ---
+# --- prompt versions: the frozen prompt v4 is the default; set PROMPT_VERSION to v1, v2 or v3 to reproduce older runs ---
 import os
 
 from src.rag.prompts_v2 import SYSTEM_PROMPT_V2
@@ -40,7 +40,7 @@ from src.rag.prompts_v4 import SYSTEM_PROMPT_V4
 
 SYSTEM_PROMPT_V1 = SYSTEM_PROMPT
 _VERSIONS = {"v1": SYSTEM_PROMPT_V1, "v2": SYSTEM_PROMPT_V2, "v3": SYSTEM_PROMPT_V3, "v4": SYSTEM_PROMPT_V4}
-PROMPT_VERSION = os.environ.get("PROMPT_VERSION", "v1")
+PROMPT_VERSION = os.environ.get("PROMPT_VERSION", "v4")
 if PROMPT_VERSION not in _VERSIONS:
     raise ValueError(f"PROMPT_VERSION must be one of {sorted(_VERSIONS)}, not {PROMPT_VERSION!r}")
 SYSTEM_PROMPT = _VERSIONS[PROMPT_VERSION]

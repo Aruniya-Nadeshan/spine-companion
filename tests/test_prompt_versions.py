@@ -26,8 +26,13 @@ def rule_lines(text):
     return {line.split(".")[0]: line for line in text.splitlines() if line[:2] in RULES}
 
 
-def test_default_is_v1(monkeypatch):
+def test_default_is_the_frozen_v4(monkeypatch):
     p = load(monkeypatch, None)
+    assert p.PROMPT_VERSION == "v4" and p.SYSTEM_PROMPT == p.SYSTEM_PROMPT_V4
+
+
+def test_older_prompts_are_still_reachable_for_reproducing_runs(monkeypatch):
+    p = load(monkeypatch, "v1")
     assert p.PROMPT_VERSION == "v1" and p.SYSTEM_PROMPT == p.SYSTEM_PROMPT_V1
 
 
