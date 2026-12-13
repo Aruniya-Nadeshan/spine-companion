@@ -229,3 +229,4 @@ data/processed/*
 .venv/
 .env
 data/index/
+data/index_exp/
